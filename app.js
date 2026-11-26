@@ -193,7 +193,7 @@
   // ---------- 篩選列 ----------
   function renderFilters() {
     var seg = $('region-seg');
-    var opts = [['all', '全部']].concat(REGIONS.map(function (r) { return [r, r]; }));
+    var opts = [['all', '國內外']].concat(REGIONS.map(function (r) { return [r, r]; }));
     seg.replaceChildren.apply(seg, opts.map(function (o) {
       return h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(state.region === o[0]),
