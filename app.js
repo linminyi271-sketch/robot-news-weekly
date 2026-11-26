@@ -875,28 +875,16 @@
     }
     var btn = $('publish-btn');
     btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = '發布中…';
-    var result = { added: 0, skipped: 0 };
-    var generated = false, generationError = '';
+    var result = { added: 0, skipped: 0, invalid: 0 };
     var job = items.length ? S.addNews(items, meta).then(function (res) { result = res; }) : Promise.resolve();
     job.then(function () {
       if (obsText) return S.saveObservation(target, obsText, meta);
-      if (items.length && up.tab !== 'single') {
-        var weekNews = state.news.filter(function (n) { return n.week_start === target; }).map(function (n) {
-          return { region:n.region, title:n.title, source:n.source, date:n.date, summary:n.summary, url:n.url };
-        }).concat(items.map(function (n) {
-          return { region:n.region, title:n.title, source:n.source, date:n.date, summary:n.summary, url:n.url };
-        }));
-        return S.generateObservation(target, weekNews, meta).then(function () { generated = true; }).catch(function (e) {
-          generationError = (e && e.message) || 'AI 重點觀察生成失敗';
-        });
-      }
     }).then(function () {
       $('upload-dlg').close();
       var msg = '已發布 ' + result.added + ' 則';
       if (result.skipped) msg += '，略過 ' + result.skipped + ' 則重複';
+      if (result.invalid) msg += '，另有 ' + result.invalid + ' 則因欄位或區域分類不符未寫入';
       if (obsText) msg += '，並更新重點觀察';
-      else if (generated) msg += '，已自動生成國內／國外重點觀察';
-      else if (generationError) msg += '，但自動重點觀察未完成：' + generationError;
       toast(msg);
       state.q = ''; $('q').value = '';
       return reload(target);
