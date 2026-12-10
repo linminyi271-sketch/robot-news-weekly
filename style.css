@@ -543,3 +543,7 @@ label.chk input { accent-color: var(--navy); width: 16px; height: 16px; }
   .tag { background: none; padding: 0; border: 0; color: #555; }
   .tag::before { content: "#"; }
 }
+
+/* 重點觀察文字格式工具 */
+.obs-format-tools { display: flex; align-items: center; gap: 10px; margin: -2px 0 8px; flex-wrap: wrap; }
+.obs-format-tools .hint { margin: 0; }
