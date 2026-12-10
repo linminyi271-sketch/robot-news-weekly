@@ -171,6 +171,26 @@
     $('print-head').textContent = C.SITE_TITLE;
   }
 
+  function appendObsFormatted(parent, line) {
+    var text = String(line || '');
+    var colon = text.indexOf('：');
+    if (!/\*\*[^*]+\*\*/.test(text) && colon > 1 && colon <= 30) {
+      var strong = document.createElement('strong');
+      strong.textContent = text.slice(0, colon + 1);
+      parent.append(strong, document.createTextNode(text.slice(colon + 1)));
+      return;
+    }
+    var re = /\*\*([^*]+)\*\*/g, last = 0, match;
+    while ((match = re.exec(text))) {
+      if (match.index > last) parent.append(document.createTextNode(text.slice(last, match.index)));
+      var strong = document.createElement('strong');
+      strong.textContent = match[1];
+      parent.append(strong);
+      last = re.lastIndex;
+    }
+    if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
+  }
+
   // ---------- 重點觀察 ----------
   function renderObs() {
     var box = $('obs');
@@ -181,9 +201,9 @@
     var lines = text ? text.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean) : [];
     var list = $('obs-list');
     list.replaceChildren.apply(list, lines.map(function (line) {
-      var i = line.indexOf('：');
-      if (i > 1 && i <= 30) return h('li', null, h('span', null, h('strong', null, line.slice(0, i + 1)), line.slice(i + 1)));
-      return h('li', null, h('span', null, line));
+      var span = h('span');
+      appendObsFormatted(span, line);
+      return h('li', null, span);
     }));
     list.hidden = !lines.length;
     $('obs-empty').hidden = !!lines.length;
@@ -519,8 +539,15 @@
         }).join('') + '</section>';
     }).join('');
     var obs = state.obs[w.start] && state.obs[w.start].text ? state.obs[w.start].text : '';
+    function formatObsHtml(line) {
+      var safe = esc(line), colon = line.indexOf('：');
+      if (!/\*\*[^*]+\*\*/.test(line) && colon > 1 && colon <= 30) {
+        return '<strong>' + esc(line.slice(0, colon + 1)) + '</strong>' + esc(line.slice(colon + 1));
+      }
+      return safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    }
     var obsHtml = obs ? '<section class="observations"><h2>本週重點觀察</h2>' +
-      obs.split(/\n+/).filter(Boolean).map(function (line) { return '<p>' + esc(line) + '</p>'; }).join('') +
+      obs.split(/\n+/).filter(Boolean).map(function (line) { return '<p>' + formatObsHtml(line) + '</p>'; }).join('') +
       '</section>' : '';
     var doc = '<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>' +
       esc(C.SITE_TITLE + '_' + w.start + '_' + w.end) + '</title><style>' +
@@ -930,6 +957,25 @@
     });
   }
 
+  function toggleObsBold() {
+    var field = $('obs-text');
+    var start = field.selectionStart, end = field.selectionEnd;
+    var value = field.value;
+    if (start === end) {
+      field.value = value.slice(0, start) + '****' + value.slice(end);
+      field.focus();
+      field.setSelectionRange(start + 2, start + 2);
+    } else {
+      var selected = value.slice(start, end);
+      if (selected.startsWith('**') && selected.endsWith('**')) selected = selected.slice(2, -2);
+      else selected = '**' + selected + '**';
+      field.value = value.slice(0, start) + selected + value.slice(end);
+      field.focus();
+      field.setSelectionRange(start, start + selected.length);
+    }
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function saveObs() {
     var meta = who('obs-uploader', 'obs-code');
     if (!meta) return;
@@ -1031,6 +1077,7 @@
     // 重點觀察
     $('obs-edit').addEventListener('click', openObs);
     $('obs-write').addEventListener('click', openObs);
+    $('obs-bold').addEventListener('click', toggleObsBold);
     $('obs-save').addEventListener('click', saveObs);
     $('obs-ai').addEventListener('click', regenerateObs);
     $('copy-obs-prompt').addEventListener('click', function () { copyText(obsPrompt(), '已複製 AI 撰寫指令（含本期新聞）'); });
